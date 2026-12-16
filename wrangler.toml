@@ -18,3 +18,6 @@ crons = ["*/30 * * * *"]
 #   UUID         uuid for the direct/speed node
 #   LINES_JSON   {"lines":{"us":{"name":"US-住宅-01","uuid":"...","ur_host":"...","ur_port":443}}}
 #   PREFERRED    optional comma-separated 优选域名
+
+[observability]
+enabled = true
