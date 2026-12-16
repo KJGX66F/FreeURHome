@@ -1,9 +1,6 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
-// src/worker.js
-import { connect } from "cloudflare:sockets";
-
 // src/core.js
 var ACCOUNT_DOMAINS = [
   "claude.ai",
@@ -185,14 +182,18 @@ __name(buildMihomoYaml, "buildMihomoYaml");
 
 // src/worker.js
 async function loadLines(env) {
-  if (env.LINES_KV) {
-    try {
-      const fromKv = await env.LINES_KV.get("lines");
-      if (fromKv) return parseLines(fromKv);
-    } catch {
+  try {
+    if (env && env.LINES_KV && typeof env.LINES_KV.get === "function") {
+      try {
+        const fromKv = await env.LINES_KV.get("lines");
+        if (fromKv) return parseLines(fromKv);
+      } catch {
+      }
     }
+    return parseLines(env && env.LINES_JSON || "");
+  } catch {
+    return {};
   }
-  return parseLines(env.LINES_JSON || "");
 }
 __name(loadLines, "loadLines");
 function tokenOk(url, env) {
@@ -225,6 +226,7 @@ input{width:100%;padding:.6rem;box-sizing:border-box}button{padding:.6rem 1rem;m
 }
 __name(panelHtml, "panelHtml");
 async function dialUpstream(line, host, port) {
+  const { connect } = await import("cloudflare:sockets");
   const socket = connect(
     { hostname: line.ur_host, port: line.ur_port },
     { secureTransport: "on", allowHalfOpen: false }
@@ -320,6 +322,7 @@ async function handleWs(request, env, line) {
         if (line) {
           remote = await dialUpstream(line, head.host, head.port);
         } else {
+          const { connect } = await import("cloudflare:sockets");
           const socket = connect({ hostname: head.host, port: head.port });
           remote = { socket, reader: socket.readable.getReader(), leftover: null };
         }

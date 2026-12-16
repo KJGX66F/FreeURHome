@@ -11,17 +11,18 @@
 //   PREFERRED    optional comma-separated 优选域名 list
 //   LINES_KV     optional KV binding; key "lines" (same JSON) overrides LINES_JSON
 //                so upstream rotation needs no redeploy; cron probe status lands in "status".
-import { connect } from 'cloudflare:sockets';
 import { parseVlessHeader, parseConnectHead, parseLines, buildMihomoYaml } from './core.js';
 
 async function loadLines(env) {
-  if (env.LINES_KV) {
-    try {
-      const fromKv = await env.LINES_KV.get('lines');
-      if (fromKv) return parseLines(fromKv);
-    } catch { /* fall through to env */ }
-  }
-  return parseLines(env.LINES_JSON || '');
+  try {
+    if (env && env.LINES_KV && typeof env.LINES_KV.get === 'function') {
+      try {
+        const fromKv = await env.LINES_KV.get('lines');
+        if (fromKv) return parseLines(fromKv);
+      } catch { /* fall through to env */ }
+    }
+    return parseLines((env && env.LINES_JSON) || '');
+  } catch { return {}; }
 }
 
 function tokenOk(url, env) {
@@ -58,6 +59,7 @@ input{width:100%;padding:.6rem;box-sizing:border-box}button{padding:.6rem 1rem;m
 // Resolves { socket, leftover } where leftover is bytes already read past the
 // CONNECT response head (must be forwarded to the client first).
 async function dialUpstream(line, host, port) {
+  const { connect } = await import('cloudflare:sockets');
   const socket = connect(
     { hostname: line.ur_host, port: line.ur_port },
     { secureTransport: 'on', allowHalfOpen: false },
@@ -138,6 +140,7 @@ async function handleWs(request, env, line) {
         if (line) {
           remote = await dialUpstream(line, head.host, head.port);
         } else {
+          const { connect } = await import('cloudflare:sockets');
           const socket = connect({ hostname: head.host, port: head.port });
           remote = { socket, reader: socket.readable.getReader(), leftover: null };
         }
