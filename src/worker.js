@@ -172,6 +172,7 @@ async function handleWs(request, env, line) {
 
 export default {
   async fetch(request, env) {
+    try {
     const url = new URL(request.url);
     const lines = await loadLines(env);
 
@@ -202,6 +203,10 @@ export default {
     }
 
     return new Response(DECOY, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    } catch (e) {
+      // Surface the real error instead of an opaque Error 1101 (deploy debugging).
+      return new Response('FreeURHome error: ' + String(e && e.stack || e), { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
   },
 
   // Patrol: probe each residential line through its upstream, record status in KV.

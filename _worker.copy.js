@@ -369,37 +369,41 @@ async function handleWs(request, env, line) {
 __name(handleWs, "handleWs");
 var worker_default = {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    const lines = await loadLines(env);
-    if (url.pathname === "/ws-direct") return handleWs(request, env, null);
-    const m = /^\/ws-([a-z0-9_-]{1,32})$/i.exec(url.pathname);
-    if (m && lines[m[1]]) return handleWs(request, env, lines[m[1]]);
-    if (url.pathname === "/sub") {
-      if (!env.ADMIN_TOKEN) return new Response("\u5148\u5728 Worker \u53D8\u91CF\u91CC\u8BBE\u7F6E ADMIN_TOKEN", { status: 403 });
-      if (!tokenOk(url, env)) return new Response("\u4EE4\u724C\u4E0D\u5BF9", { status: 403 });
-      const preferred = String(env.PREFERRED || "").split(",").map((s) => s.trim()).filter(Boolean);
-      const yaml = buildMihomoYaml({ host: url.hostname, uuid: String(env.UUID || ""), lines, preferred });
-      return new Response(yaml, {
-        headers: {
-          "content-type": "text/yaml; charset=utf-8",
-          "profile-update-interval": "24",
-          "content-disposition": 'attachment; filename="home-line.yaml"'
-        }
-      });
-    }
-    if (url.pathname === "/panel") {
-      if (!env.ADMIN_TOKEN) return new Response("\u5148\u5728 Worker \u53D8\u91CF\u91CC\u8BBE\u7F6E ADMIN_TOKEN\uFF0C\u518D\u7528 /panel?token=\u4F60\u7684\u4EE4\u724C \u6253\u5F00", { status: 403 });
-      if (!tokenOk(url, env)) return new Response("\u4EE4\u724C\u4E0D\u5BF9", { status: 403 });
-      let status = null;
-      if (env.LINES_KV) {
-        try {
-          status = JSON.parse(await env.LINES_KV.get("status") || "null");
-        } catch {
-        }
+    try {
+      const url = new URL(request.url);
+      const lines = await loadLines(env);
+      if (url.pathname === "/ws-direct") return handleWs(request, env, null);
+      const m = /^\/ws-([a-z0-9_-]{1,32})$/i.exec(url.pathname);
+      if (m && lines[m[1]]) return handleWs(request, env, lines[m[1]]);
+      if (url.pathname === "/sub") {
+        if (!env.ADMIN_TOKEN) return new Response("\u5148\u5728 Worker \u53D8\u91CF\u91CC\u8BBE\u7F6E ADMIN_TOKEN", { status: 403 });
+        if (!tokenOk(url, env)) return new Response("\u4EE4\u724C\u4E0D\u5BF9", { status: 403 });
+        const preferred = String(env.PREFERRED || "").split(",").map((s) => s.trim()).filter(Boolean);
+        const yaml = buildMihomoYaml({ host: url.hostname, uuid: String(env.UUID || ""), lines, preferred });
+        return new Response(yaml, {
+          headers: {
+            "content-type": "text/yaml; charset=utf-8",
+            "profile-update-interval": "24",
+            "content-disposition": 'attachment; filename="home-line.yaml"'
+          }
+        });
       }
-      return new Response(panelHtml(url, lines, status), { headers: { "content-type": "text/html; charset=utf-8" } });
+      if (url.pathname === "/panel") {
+        if (!env.ADMIN_TOKEN) return new Response("\u5148\u5728 Worker \u53D8\u91CF\u91CC\u8BBE\u7F6E ADMIN_TOKEN\uFF0C\u518D\u7528 /panel?token=\u4F60\u7684\u4EE4\u724C \u6253\u5F00", { status: 403 });
+        if (!tokenOk(url, env)) return new Response("\u4EE4\u724C\u4E0D\u5BF9", { status: 403 });
+        let status = null;
+        if (env.LINES_KV) {
+          try {
+            status = JSON.parse(await env.LINES_KV.get("status") || "null");
+          } catch {
+          }
+        }
+        return new Response(panelHtml(url, lines, status), { headers: { "content-type": "text/html; charset=utf-8" } });
+      }
+      return new Response(DECOY, { headers: { "content-type": "text/html; charset=utf-8" } });
+    } catch (e) {
+      return new Response("FreeURHome error: " + String(e && e.stack || e), { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } });
     }
-    return new Response(DECOY, { headers: { "content-type": "text/html; charset=utf-8" } });
   },
   // Patrol: probe each residential line through its upstream, record status in KV.
   // Simplified vs the original patrol: no re-screening here (that needs the
