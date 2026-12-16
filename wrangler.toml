@@ -1,0 +1,20 @@
+name = "freeurhome"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+
+# Patrol probe every 30 minutes (status shown in /panel, needs LINES_KV to persist).
+[[kv_namespaces]]
+binding = "LINES_KV"
+
+[triggers]
+crons = ["*/30 * * * *"]
+
+# KV holds line config (rotate upstream without redeploying) + patrol status.
+# Deploy button creates it automatically; manual deploy: bind a namespace
+# named LINES_KV in the dashboard (see README).
+
+# Secrets/vars are set in the dashboard or .dev.vars — never commit real values:
+#   ADMIN_TOKEN  panel + subscription token (required, fail-closed)
+#   UUID         uuid for the direct/speed node
+#   LINES_JSON   {"lines":{"us":{"name":"US-住宅-01","uuid":"...","ur_host":"...","ur_port":443}}}
+#   PREFERRED    optional comma-separated 优选域名
