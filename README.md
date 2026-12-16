@@ -99,7 +99,7 @@ https://<令牌>.<主机>:<端口>
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/KJGX66F/FreeURHome)
 
-部署页填 `ADMIN_TOKEN`、`UUID`、`LINES_JSON`，KV 自动创建绑定，Cron 自动带上。部署后绑自定义域名，其余同手动版第 8、9 步。
+部署页填 `ADMIN_TOKEN`、`UUID`、`LINES_JSON`（框里预填的是示例占位值，必须换成自己的），构建命令填 `npm run build`，部署命令保持 `npm run deploy`，KV 自动创建绑定，Cron 自动带上。部署后绑自定义域名，其余同手动版第 8、9 步。
 
 ## 说明与边界
 
