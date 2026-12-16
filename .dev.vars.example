@@ -3,4 +3,3 @@
 ADMIN_TOKEN=change-me-to-a-long-random-token
 UUID=00000000-0000-4000-8000-000000000000
 LINES_JSON={"lines":{"us":{"name":"US-住宅-01","uuid":"00000000-0000-4000-8000-000000000001","ur_host":"your-ur-upstream-host","ur_port":443}}}
-PREFERRED=
