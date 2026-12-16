@@ -225,8 +225,8 @@ input{width:100%;padding:.6rem;box-sizing:border-box}button{padding:.6rem 1rem;m
 </body></html>`;
 }
 __name(panelHtml, "panelHtml");
-async function dialUpstream(line, host, port) {
-  const { connect } = await import("cloudflare:sockets");
+async function dialUpstream(line, host, port, fetcher) {
+  const connect = fetcher && fetcher.connect ? fetcher.connect.bind(fetcher) : (await import("cloudflare:sockets")).connect;
   const socket = connect(
     { hostname: line.ur_host, port: line.ur_port },
     { secureTransport: "on", allowHalfOpen: false }
@@ -320,9 +320,9 @@ async function handleWs(request, env, line) {
       }
       try {
         if (line) {
-          remote = await dialUpstream(line, head.host, head.port);
+          remote = await dialUpstream(line, head.host, head.port, request.fetcher);
         } else {
-          const { connect } = await import("cloudflare:sockets");
+          const connect = request.fetcher && request.fetcher.connect ? request.fetcher.connect.bind(request.fetcher) : (await import("cloudflare:sockets")).connect;
           const socket = connect({ hostname: head.host, port: head.port });
           remote = { socket, reader: socket.readable.getReader(), leftover: null };
         }
